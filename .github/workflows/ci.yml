@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: faturamento, POSTGRES_PASSWORD: faturamento }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U faturamento" --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet build
+      - run: dotnet test --no-build
+
+  imagem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: A API sobe e responde
+        run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/saude
+      - if: failure()
+        run: docker compose logs

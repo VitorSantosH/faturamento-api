@@ -1,0 +1,21 @@
+# credenciais só para desenvolvimento local
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: faturamento
+      POSTGRES_PASSWORD: faturamento
+      POSTGRES_DB: faturamento
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faturamento"]
+      interval: 2s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      ConnectionStrings__Faturamento: Host=db;Database=faturamento;Username=faturamento;Password=faturamento
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
